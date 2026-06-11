@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>集团薪资流水数据汇总看板</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #f0f2f5;
+    color: #1f2937;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .dashboard { max-width: 1400px; margin:0 auto; padding: 0 24px 24px; }
+
+  /* ====== Blue Banner Header ====== */
+  .banner {
+    background: #1565c0;
+    margin: 0 -24px 20px;
+    padding: 20px 24px 16px;
+    text-align: center;
+  }
+  .banner h1 { font-size:22px; font-weight:700; color:#fff; letter-spacing:2px; }
+  .banner-tags { display:flex; justify-content:center; gap:10px; margin-top:10px; }
+  .banner-tag {
+    padding:3px 14px; border-radius:20px; font-size:11px; font-weight:500;
+    color:#e3f2fd; border:1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.08);
+  }
+
+  /* ====== Section Title ====== */
+  .sec-head {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:12px;
+  }
+  .sec-title {
+    display:flex; align-items:center; gap:8px;
+    font-size:15px; font-weight:700; color:#1f2937;
+  }
+  .sec-title::before { content:''; width:10px; height:10px; background:#1565c0; border-radius:50%; }
+  .sec-sub { font-size:11px; color:#9ca3af; }
+
+  /* ====== KPI Row (4 cards, image style) ====== */
+  .kpi-row { display:grid; grid-template-columns: repeat(4,1fr); gap:14px; margin-bottom:18px; }
+  .kpi-card {
+    background: #fff; border-radius:10px; padding:14px 16px;
+    display:flex; align-items:center; gap:12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .kpi-icon {
+    width:44px; height:44px; border-radius:50%; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .kpi-icon-blue { background:#e3f2fd; color:#1565c0; }
+  .kpi-icon-indigo { background:#ede9fe; color:#6366f1; }
+  .kpi-icon-green { background:#ecfdf5; color:#10b981; }
+  .kpi-icon-orange { background:#fff7ed; color:#f97316; }
+  .kpi-meta { flex:1; }
+  .kpi-label { font-size:11px; color:#6b7280; margin-bottom:2px; }
+  .kpi-value { font-size:26px; font-weight:700; color:#1f2937; line-height:1.2; font-family:'DIN Alternate','SF Mono',monospace; }
+  .kpi-sub { font-size:10px; color:#9ca3af; margin-top:2px; }
+
+  /* ====== Cards ====== */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+  .grid-full { margin-bottom:14px; }
+  .card {
+    background:#fff; border-radius:10px; padding:14px 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .card-title {
+    font-size:13px; font-weight:700; color:#1f2937; margin-bottom:10px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .card-title::before { content:''; width:3px; height:13px; background:#1565c0; border-radius:2px; }
+  .chart-wrap { position:relative; width:100%; height:240px; }
+
+  /* ====== Table ====== */
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:separate; border-spacing:0; font-size:11.5px; }
+  thead th {
+    background:#f8fafc; color:#64748b; font-weight:600;
+    padding:7px 10px; text-align:center; border-bottom:1px solid #e2e8f0;
+  }
+  tbody td { padding:6px 10px; text-align:center; border-bottom:1px solid #f1f5f9; color:#475569; }
+  tbody tr:hover td { background:#f8fafc; }
+  tbody tr.total-row td { font-weight:700; color:#1f2937; background:#f1f5f9; }
+  .num { color:#1565c0; font-weight:600; }
+
+  /* ====== Category Notes ====== */
+  .cat-notes { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+  .cat-note {
+    flex:1; min-width:200px; background:#fff; border-radius:8px; padding:10px 12px;
+    box-shadow:0 1px 4px rgba(0,0,0,0.06); border-left:3px solid #1565c0;
+    display:flex; align-items:flex-start; gap:8px;
+  }
+  .cat-note .n-icon { width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; flex-shrink:0; margin-top:1px; }
+  .cat-note .n-text { font-size:11px; color:#475569; line-height:1.5; }
+  .cat-note .n-text strong { color:#1f2937; font-size:12px; }
+  .cat-note.n1 { border-left-color:#1565c0; }
+  .cat-note.n1 .n-icon { background:#1565c0; }
+  .cat-note.n2 { border-left-color:#6366f1; }
+  .cat-note.n2 .n-icon { background:#6366f1; }
+  .cat-note.n3 { border-left-color:#10b981; }
+  .cat-note.n3 .n-icon { background:#10b981; }
+  .cat-note.n4 { border-left-color:#f97316; }
+  .cat-note.n4 .n-icon { background:#f97316; }
+  .cat-note.n5 { border-left-color:#f472b6; }
+  .cat-note.n5 .n-icon { background:#f472b6; }
+
+  /* ====== Info Cards (compact) ====== */
+  .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .info-card-sm {
+    background:#fff; border-radius:10px; padding:14px 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .info-card-sm .info-title {
+    font-size:13px; font-weight:700; color:#1f2937; margin-bottom:10px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .info-card-sm .info-title::before { content:''; width:3px; height:13px; background:#1565c0; border-radius:2px; }
+  .info-row {
+    display:flex; gap:6px; align-items:flex-start;
+    padding:8px 0; border-bottom:1px dashed #e5e7eb;
+  }
+  .info-row:last-child { border-bottom:none; }
+  .info-tag {
+    flex-shrink:0; font-size:10px; font-weight:600; padding:1px 7px;
+    border-radius:4px; white-space:nowrap; margin-top:1px;
+  }
+  .info-tag.tag-other { background:#fff3e0; color:#e65100; }
+  .info-tag.tag-data { background:#e3f2fd; color:#1565c0; }
+  .info-tag.tag-tax { background:#fce4ec; color:#c62828; }
+  .info-tag.tag-oversea { background:#e8f5e9; color:#2e7d32; }
+  .info-tag.tag-guakao { background:#f3e5f5; color:#6a1b9a; }
+  .info-row .info-text { font-size:11.5px; color:#475569; line-height:1.6; flex:1; }
+  .info-row .info-text strong { color:#1f2937; }
+  .info-row .info-action {
+    flex-shrink:0; font-size:10.5px; color:#64748b;
+    background:#f8fafc; padding:3px 8px; border-radius:4px; margin-left:4px;
+    border:1px solid #e2e8f0; white-space:nowrap;
+  }
+
+  .footer { text-align:center; padding:14px 0 0; font-size:10px; color:#9ca3af; }
+
+  @media(max-width:1100px){ .kpi-row{grid-template-columns:repeat(2,1fr);} .grid-2,.grid-3{grid-template-columns:1fr;} }
+  @media(max-width:768px){ .dashboard{padding:0 12px 12px;} .kpi-row{grid-template-columns:1fr 1fr;} }
+</style>
+</head>
+<body>
+<div class="dashboard">
+
+  <!-- Blue Banner -->
+  <div class="banner">
+    <h1>集团薪资流水数据汇总看板</h1>
+    <div class="banner-tags" style="display:block;">
+      <span style="color:#bbdefb; font-size:13px; letter-spacing:1px;">⏱ 统计周期：2026年5月6日 — 2026年6月11日</span>
+    </div>
+  </div>
+
+  <!-- Section: KPI -->
+  <div class="sec-head">
+    <div class="sec-title">薪资流水数据总览</div>
+    <div class="sec-sub">统计周期：2026.05 — 2026.06 · 数据更新至 2026.06.11</div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon-blue">📄</div>
+      <div class="kpi-meta">
+        <div class="kpi-label">6月汇报总流水数</div>
+        <div class="kpi-value">288</div>
+        <div class="kpi-sub">覆盖 8 个业务单元</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon-indigo">📊</div>
+      <div class="kpi-meta">
+        <div class="kpi-label">一类占比</div>
+        <div class="kpi-value" style="color:#6366f1;">82.3%</div>
+        <div class="kpi-sub">同一家公司流水</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon-green">📈</div>
+      <div class="kpi-meta">
+        <div class="kpi-label">二类+三类+四类占比</div>
+        <div class="kpi-value" style="color:#10b981;">16.3%</div>
+        <div class="kpi-sub">年收变化 + 城市变更流水</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon-orange">⚠️</div>
+      <div class="kpi-meta">
+        <div class="kpi-label">五类拒绝提供</div>
+        <div class="kpi-value" style="color:#f97316;">1.4%</div>
+        <div class="kpi-sub">候选人拒绝提供流水</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Notes (moved above trend chart) -->
+  <div class="sec-head" style="margin-top:4px;">
+    <div class="sec-title">分类说明</div>
+  </div>
+  <div class="cat-notes">
+    <div class="cat-note n1">
+      <div class="n-icon">1</div>
+      <div class="n-text"><strong>一类（同一家公司）</strong><br>最近 12 个月流水均来自同一家公司，薪资结构稳定，审核通过。</div>
+    </div>
+    <div class="cat-note n2">
+      <div class="n-icon">2</div>
+      <div class="n-text"><strong>二类（年收增长）</strong><br>最近一家公司年薪收入高于上一家公司，体现候选人薪资上涨趋势。</div>
+    </div>
+    <div class="cat-note n3">
+      <div class="n-icon">3</div>
+      <div class="n-text"><strong>三类（年收下降）</strong><br>最近一家公司年薪收入低于上一家公司，需关注薪资变动原因。</div>
+    </div>
+    <div class="cat-note n4">
+      <div class="n-icon">4</div>
+      <div class="n-text"><strong>四类（城市变更）</strong><br>最近公司所在城市与上一家公司不同，因城市变更导致薪资结构差异。</div>
+    </div>
+    <div class="cat-note n5">
+      <div class="n-icon">5</div>
+      <div class="n-text"><strong>五类（拒绝提供）</strong><br>候选人拒绝提供薪资流水或个税记录，无法完成薪资背调审核。</div>
+    </div>
+  </div>
+
+  <!-- Row1: Trend + Pie (side by side, compact) -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">各周期各类别趋势（折线图）</div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">6月汇报 · 分类构成分布（环形图）</div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row2: BU Trend (full width) -->
+  <div class="grid-full">
+    <div class="card">
+      <div class="card-title">各BU各周期流水趋势（折线图）</div>
+      <div class="chart-wrap"><canvas id="buTrendChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row3: Stacked + BU Pie (side by side, compact) -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">6月汇报 · 各业务单元分类堆叠对比</div>
+      <div class="chart-wrap"><canvas id="stackedChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">6月汇报 · Top 5 业务单元占比（环形图）</div>
+      <div class="chart-wrap"><canvas id="buPieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Row4: Data Table (compact) -->
+  <div class="grid-full">
+    <div class="card">
+      <div class="card-title">6月汇报 · 全量数据明细表（按业务单元 × 分类）</div>
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead><tr><th>业务单元</th><th>一类</th><th>二类</th><th>三类</th><th>四类</th><th>五类</th><th>合计</th><th>一类占比</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row5: New Requirements & Disputes (compact, from images) -->
+  <div class="sec-head" style="margin-top:4px;">
+    <div class="sec-title">薪资流水新需求与审核争议</div>
+    <div class="sec-sub">数据来源：需求提报记录 & 审核操作规范</div>
+  </div>
+  <div class="info-grid">
+    <div class="info-card-sm">
+      <div class="info-title">薪资流水新需求提报</div>
+      <div class="info-row">
+        <span class="info-tag tag-other">其它需求 · ALL</span>
+        <div class="info-text">候选人反馈录屏 3-5 年流水时间太长，仅愿提供 1-2 年。建议将<strong>薪酬流水收集调整为最近 2 年内</strong>。</div>
+      </div>
+      <div class="info-row">
+        <span class="info-tag tag-data">数据相关 · GF</span>
+        <div class="info-text">人选最近一家公司月薪高于上家，年终奖已发但未在个税中体现；或同家公司今年年终奖高于去年。目前 SSC 仅取上家/去年年终奖，建议<strong>可取近期实际发生的年终奖金额</strong>。</div>
+      </div>
+    </div>
+    <div class="info-card-sm">
+      <div class="info-title">审核争议点与操作规范</div>
+      <div class="info-row">
+        <span class="info-tag tag-tax">个税</span>
+        <div class="info-text">人选简历显示 26 年 1 月离职，<strong>拒绝提供 26 年个税</strong>，仅提供银行流水录屏。</div>
+        <div class="info-action">剔除 + 估判红灯</div>
+      </div>
+      <div class="info-row">
+        <span class="info-tag tag-oversea">海外流水</span>
+        <div class="info-text">人选最近一段经历在海外，因<strong>汇率波动导致折算人民币存在差异</strong>，是否收取海外流水？</div>
+        <div class="info-action">收工资单/税单，按当月汇率折算</div>
+      </div>
+      <div class="info-row">
+        <span class="info-tag tag-guakao">挂靠</span>
+        <div class="info-text">社保挂靠是否可剔除？简历未体现的 1-2 个月短期任职是否判红灯？外包驻场大厂、集团不同主体发薪是否判红灯？</div>
+        <div class="info-action">按实际登记月薪和履历真实性</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">集团薪资流水数据汇总看板 · 统计周期 2026.05 — 2026.06 · 6月汇报共 288 笔</div>
+</div>
+
+<script>
+// ========== DATA ==========
+const PERIODS = ['2.10-2.27','3月W1','3月W2','3月W3','3月W4','4月汇报','6月汇报'];
+const PERIOD_TOTALS = [20, 46, 78, 52, 66, 185, 288];
+const TREND_SERIES = {
+  '一类': [14, 31, 54, 37, 49, 154, 280],
+  '二类': [3, 8, 8, 6, 7, 16, 24],
+  '三类': [2, 4, 6, 4, 5, 9, 6],
+  '四类': [0, 0, 0, 0, 0, 1, 3],
+  '五类': [0, 0, 0, 0, 0, 0, 4]
+};
+
+const BU_TOTALS_JUNE = {
+  'LBU':    { cat1:49, cat2:7,  cat3:2,  cat4:0, cat5:0 },
+  'HQU':    { cat1:49, cat2:3,  cat3:4,  cat4:1,  cat5:0 },
+  'ABU':    { cat1:32, cat2:5,  cat3:4,  cat4:0,  cat5:1 },
+  'FBU':    { cat1:32, cat2:7,  cat3:3,  cat4:3,  cat5:0 },
+  'GUS':    { cat1:30, cat2:5,  cat3:2,  cat4:0,  cat5:0 },
+  'GEU':    { cat1:19, cat2:0,  cat3:0,  cat4:0,  cat5:3 },
+  'GF_HQU': { cat1:13, cat2:0,  cat3:1,  cat4:0,  cat5:0 },
+  'PBU':    { cat1:13, cat2:0,  cat3:0,  cat4:0,  cat5:0 }
+};
+const CAT_TOTALS_JUNE = { cat1:237, cat2:27, cat3:16, cat4:4, cat5:4 };
+const GRAND_TOTAL_JUNE = 288;
+const JUNE_BUS = ['LBU','HQU','ABU','FBU','GUS','GEU','GF_HQU','PBU'];
+
+const BU_PERIOD_TOTALS = {
+  'LBU':    [3, 9, 12, 6, 17, 54, 58],
+  'HQU':    [4, 15, 15, 9, 16, 32, 57],
+  'ABU':    [6, 5, 14, 20, 12, 30, 42],
+  'FBU':    [2, 3, 7, 6, 7, 15, 45],
+  'GUS':    [3, 7, 15, 5, 8, 25, 37],
+  'GEU':    [2, 6, 11, 4, 5, 15, 22],
+  'GF_HQU': [0, 1, 4, 2, 1, 14, 14],
+  'PBU':    [0, 0, 0, 0, 0, 0, 13]
+};
+const BU_TREND_ORDER = ['LBU','HQU','ABU','FBU','GUS','GEU','GF_HQU','PBU'];
+
+// ========== Chart.js Global (Light theme) ==========
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "-apple-system, 'PingFang SC', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
+
+// ========== 1. Trend Line Chart ==========
+(function(){
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  const colors = ['#1565c0','#6366f1','#10b981','#f97316','#f472b6'];
+  new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: PERIODS,
+      datasets: Object.entries(TREND_SERIES).map(([label,data],i) => ({
+        label, data,
+        borderColor: colors[i], backgroundColor: colors[i]+'12',
+        borderWidth:2, pointRadius:3, pointBackgroundColor:colors[i],
+        pointBorderColor:'#fff', pointBorderWidth:1.5, tension:0.3, fill:false
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{padding:10, font:{size:10}, boxWidth:8}} },
+      scales:{
+        y:{beginAtZero:true, ticks:{stepSize:50, color:'#64748b', font:{size:10}}, grid:{color:'#f1f5f9'}},
+        x:{ticks:{color:'#64748b', font:{size:9.5}}, grid:{display:false}}
+      }
+    }
+  });
+})();
+
+// ========== 2. BU Trend Line Chart ==========
+(function(){
+  const ctx = document.getElementById('buTrendChart').getContext('2d');
+  const buColors = ['#1565c0','#6366f1','#10b981','#f97316','#f472b6','#06b6d4','#8b5cf6','#eab308'];
+  const dashPatterns = [[], [6,3], [], [6,3], [], [6,3], [], [6,3]];
+  new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: PERIODS,
+      datasets: BU_TREND_ORDER.map((bu, i) => ({
+        label: bu,
+        data: BU_PERIOD_TOTALS[bu],
+        borderColor: buColors[i],
+        backgroundColor: buColors[i] + '12',
+        borderWidth: 2,
+        borderDash: dashPatterns[i],
+        pointRadius: 3,
+        pointBackgroundColor: buColors[i],
+        pointBorderColor: '#fff',
+        pointBorderWidth: 1.5,
+        tension: 0.3,
+        fill: false
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{ legend:{position:'top', labels:{padding:10, font:{size:10}, boxWidth:8}} },
+      scales:{
+        y:{beginAtZero:true, ticks:{stepSize:10, color:'#64748b', font:{size:10}}, grid:{color:'#f1f5f9'}},
+        x:{ticks:{color:'#64748b', font:{size:9.5}}, grid:{display:false}}
+      }
+    }
+  });
+})();
+
+// ========== 3. Category Pie (June only) ==========
+(function(){
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      labels: ['一类','二类','三类','四类','五类'],
+      datasets:[{
+        data: [CAT_TOTALS_JUNE.cat1, CAT_TOTALS_JUNE.cat2, CAT_TOTALS_JUNE.cat3, CAT_TOTALS_JUNE.cat4, CAT_TOTALS_JUNE.cat5],
+        backgroundColor: ['#1565c0','#6366f1','#10b981','#f97316','#f472b6'],
+        borderColor: '#fff',
+        borderWidth:2, hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'55%',
+      plugins:{
+        legend:{ position:'bottom', labels:{padding:10, font:{size:10}, boxWidth:8} },
+        tooltip:{ callbacks:{ label:ctx=>`${ctx.label}：${ctx.raw}笔（${(ctx.raw/GRAND_TOTAL_JUNE*100).toFixed(1)}%）` } }
+      }
+    }
+  });
+})();
+
+// ========== 4. Stacked Bar (June only) ==========
+(function(){
+  const ctx = document.getElementById('stackedChart').getContext('2d');
+  const catDefs = [
+    { label:'一类', key:'cat1', bg:'#1565c0' },
+    { label:'二类', key:'cat2', bg:'#6366f1' },
+    { label:'三类', key:'cat3', bg:'#10b981' },
+    { label:'四类', key:'cat4', bg:'#f97316' },
+    { label:'五类', key:'cat5', bg:'#f472b6' }
+  ];
+  new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: JUNE_BUS,
+      datasets: catDefs.map(c => ({
+        label: c.label,
+        data: JUNE_BUS.map(bu => BU_TOTALS_JUNE[bu]? BU_TOTALS_JUNE[bu][c.key] : 0),
+        backgroundColor: c.bg, borderRadius:3, barPercentage:0.65
+      }))
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top', labels:{padding:8, font:{size:10}, boxWidth:8} } },
+      scales:{
+        x:{stacked:true, ticks:{color:'#64748b', font:{size:10}}, grid:{display:false}},
+        y:{stacked:true, beginAtZero:true, ticks:{color:'#64748b', font:{size:10}}, grid:{color:'#f1f5f9'}}
+      }
+    }
+  });
+})();
+
+// ========== 5. BU Pie Top5 (June only) ==========
+(function(){
+  const ctx = document.getElementById('buPieChart').getContext('2d');
+  const pairs = JUNE_BUS.map(bu => {
+    const cats = BU_TOTALS_JUNE[bu];
+    const total = cats.cat1 + cats.cat2 + cats.cat3 + cats.cat4 + cats.cat5;
+    return [bu, total];
+  }).sort((a, b) => b[1] - a[1]);
+
+  const labels = pairs.map(p => p[0]);
+  const data = pairs.map(p => p[1]);
+
+  new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      labels: labels,
+      datasets:[{
+        data: data,
+        backgroundColor:['#1565c0','#6366f1','#10b981','#f97316','#f472b6','#06b6d4','#8b5cf6','#eab308'],
+        borderColor:'#fff', borderWidth:2, hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'50%',
+      plugins:{
+        legend:{ position:'bottom', labels:{padding:10, font:{size:10}, boxWidth:8} },
+        tooltip:{ callbacks:{ label:ctx=>`${ctx.label}：${ctx.raw}笔（${(ctx.raw/GRAND_TOTAL_JUNE*100).toFixed(1)}%）` } }
+      }
+    }
+  });
+})();
+
+// ========== 6. Data Table (June only) ==========
+(function(){
+  const tbody = document.getElementById('tableBody');
+  JUNE_BUS.forEach(bu => {
+    const d = BU_TOTALS_JUNE[bu];
+    const total = d.cat1 + d.cat2 + d.cat3 + d.cat4 + d.cat5;
+    const pct = total > 0 ? ((d.cat1/total)*100).toFixed(1) : '0.0';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="text-align:left;color:#475569;font-weight:600;">${bu}</td><td class="num">${d.cat1}</td><td>${d.cat2}</td><td>${d.cat3}</td><td>${d.cat4}</td><td>${d.cat5}</td><td><strong>${total}</strong></td><td class="num">${pct}%</td>`;
+    tbody.appendChild(tr);
+  });
+  const tr = document.createElement('tr');
+  tr.className = 'total-row';
+  const sums = {cat1:0,cat2:0,cat3:0,cat4:0,cat5:0};
+  JUNE_BUS.forEach(bu => { Object.keys(sums).forEach(k => sums[k] += BU_TOTALS_JUNE[bu][k]); });
+  const total = sums.cat1 + sums.cat2 + sums.cat3 + sums.cat4 + sums.cat5;
+  const pct = ((sums.cat1/total)*100).toFixed(1);
+  tr.innerHTML = `<td style="text-align:left;"><strong>合计</strong></td><td class="num">${sums.cat1}</td><td>${sums.cat2}</td><td>${sums.cat3}</td><td>${sums.cat4}</td><td>${sums.cat5}</td><td><strong>${total}</strong></td><td class="num">${pct}%</td>`;
+  tbody.appendChild(tr);
+})();
+</script>
+</body>
+</html>

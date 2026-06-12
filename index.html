@@ -24,6 +24,31 @@
   .header-title { font-size:20px; font-weight:700; color:#000; letter-spacing:1px; }
   .header-right { font-size:13px; color:#94a3b8; }
 
+  /* ====== Month Selector Tabs (reference style) ====== */
+  .month-bar {
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    margin-bottom: 14px; padding: 10px 0;
+    background: #fff; border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .month-btn {
+    padding: 8px 22px; border-radius: 6px; border: 1px solid #e5e7eb;
+    background: #fff; color: #374151; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; user-select: none;
+  }
+  .month-btn:hover { border-color: #1565c0; color: #1565c0; }
+  .month-btn.active {
+    background: #e3f2fd; border-color: #1565c0; color: #1565c0;
+    box-shadow: 0 0 0 1px #1565c0;
+  }
+  .month-btn.cumulative {
+    background: #1565c0; color: #fff; border-color: #1565c0;
+  }
+  .month-btn.cumulative:hover { background: #0d47a1; }
+  .month-btn.cumulative.active {
+    background: #1565c0; color: #fff; box-shadow: 0 2px 8px rgba(21,101,192,0.4);
+  }
+
   /* ====== Main Layout: Left sidebar + Right content ====== */
   .main-layout { display:flex; gap:14px; }
   .left-col { width:320px; flex-shrink:0; display:flex; flex-direction:column; gap:12px; }
@@ -137,6 +162,8 @@
   @media(max-width:768px){
     .dashboard{padding:0 12px 12px;}
     .header{flex-direction:column; align-items:flex-start; gap:4px;}
+    .month-bar{flex-wrap:wrap; padding:8px;}
+    .month-btn{padding:6px 14px; font-size:13px;}
   }
 </style>
 </head>
@@ -152,6 +179,15 @@
     <div class="header-right">统计周期：2026年5月6日 — 2026年6月11日</div>
   </div>
 
+  <!-- Month Selector Tabs -->
+  <div class="month-bar">
+    <button class="month-btn" data-month="2月">2月</button>
+    <button class="month-btn" data-month="3月">3月</button>
+    <button class="month-btn" data-month="4月">4月</button>
+    <button class="month-btn active" data-month="5月-6月初">5月-6月初</button>
+    <button class="month-btn cumulative" data-month="累计">累计</button>
+  </div>
+
   <!-- Main Layout -->
   <div class="main-layout">
 
@@ -160,10 +196,10 @@
 
       <!-- Big KPI Card -->
       <div class="kpi-big">
-        <div class="kpi-big-label">6月汇报 · 薪资流水总览</div>
-        <div class="kpi-big-num">288<span style="font-size:16px; margin-left:4px;">笔</span></div>
-        <div class="kpi-big-sub">覆盖 8 个业务单元 · 审核质量优秀</div>
-        <div class="kpi-big-tags">
+        <div class="kpi-big-label" id="kpiBigLabel">6月汇报 · 薪资流水总览</div>
+        <div class="kpi-big-num" id="kpiBigNum">288<span style="font-size:16px; margin-left:4px;">笔</span></div>
+        <div class="kpi-big-sub" id="kpiBigSub">覆盖 8 个业务单元 · 审核质量优秀</div>
+        <div class="kpi-big-tags" id="kpiBigTags">
           <span class="kpi-big-tag">一类 82.3%</span>
           <span class="kpi-big-tag">二类+三类+四类 16.3%</span>
           <span class="kpi-big-tag">五类 1.4%</span>
@@ -172,15 +208,15 @@
 
       <!-- Mini KPI Row -->
       <div class="kpi-mini-row">
-        <div class="kpi-mini"><div class="km-val">237</div><div class="km-label">一类流水</div></div>
-        <div class="kpi-mini"><div class="km-val" style="color:#6366f1;">27</div><div class="km-label">二类流水</div></div>
-        <div class="kpi-mini"><div class="km-val" style="color:#10b981;">16</div><div class="km-label">三类流水</div></div>
-        <div class="kpi-mini"><div class="km-val" style="color:#f97316;">8</div><div class="km-label">异常流水</div></div>
+        <div class="kpi-mini"><div class="km-val" id="kmCat1">237</div><div class="km-label">一类流水</div></div>
+        <div class="kpi-mini"><div class="km-val" id="kmCat2" style="color:#6366f1;">27</div><div class="km-label">二类流水</div></div>
+        <div class="kpi-mini"><div class="km-val" id="kmCat3" style="color:#10b981;">16</div><div class="km-label">三类流水</div></div>
+        <div class="kpi-mini"><div class="km-val" id="kmCat4" style="color:#f97316;">4</div><div class="km-label">四类流水</div></div>
       </div>
 
       <!-- Data Table -->
       <div class="card" style="padding:12px;">
-        <div class="card-title">6月汇报 · 数据明细</div>
+        <div class="card-title" id="tableTitle">6月汇报 · 数据明细</div>
         <div class="table-wrap">
           <table id="dataTable">
             <thead><tr><th>BU</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th><th>合计</th></tr></thead>
@@ -236,11 +272,11 @@
       <!-- Bottom: Two charts side by side -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div class="card">
-          <div class="card-title">6月汇报 · 各BU分类堆叠</div>
+          <div class="card-title" id="stackedTitle">6月汇报 · 各BU分类堆叠</div>
           <div class="chart-wrap" style="height:220px;"><canvas id="stackedChart"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-title">6月汇报 · 分类占比</div>
+          <div class="card-title" id="pieTitle">6月汇报 · 分类占比</div>
           <div class="chart-wrap" style="height:220px;"><canvas id="pieChart"></canvas></div>
         </div>
       </div>
@@ -281,46 +317,133 @@
     </div>
   </div>
 
-  <div class="footer">集团薪资流水数据汇总看板 · 统计周期 2026.05 — 2026.06 · 6月汇报共 288 笔</div>
+  <div class="footer">集团薪资流水数据汇总看板 · 统计周期 2026.05 — 2026.06 · 5月-6月初汇报共 288 笔</div>
 </div>
 
 <script>
-// ========== DATA ==========
-const PERIODS = ['2.10-2.27','3月W1','3月W2','3月W3','3月W4','4月汇报','6月汇报'];
-const PERIOD_TOTALS = [20, 46, 78, 52, 66, 185, 288];
-const TREND_SERIES = {
-  '一类': [14, 31, 54, 37, 49, 154, 280],
-  '二类': [3, 8, 8, 6, 7, 16, 24],
-  '三类': [2, 4, 6, 4, 5, 9, 6],
-  '四类': [0, 0, 0, 0, 0, 1, 3],
-  '五类': [0, 0, 0, 0, 0, 0, 4]
+// ========== ALL PERIOD DATA (from Excel) ==========
+const PERIOD_DATA = {
+  '2.10-2.27': {
+    bus: { 'LBU':{cat1:2,cat2:0,cat3:1,cat4:0,cat5:0}, 'HQU':{cat1:3,cat2:1,cat3:0,cat4:0,cat5:0}, 'ABU':{cat1:4,cat2:2,cat3:0,cat4:0,cat5:0}, 'FBU':{cat1:1,cat2:0,cat3:1,cat4:0,cat5:0}, 'GUS':{cat1:3,cat2:0,cat3:0,cat4:0,cat5:0}, 'GEU':{cat1:2,cat2:0,cat3:0,cat4:0,cat5:0}, 'GF_HQU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0}, 'PBU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 20, cats: {cat1:15,cat2:3,cat3:2,cat4:0,cat5:0}
+  },
+  '3月第一周': {
+    bus: { 'LBU':{cat1:7,cat2:2,cat3:0,cat4:0,cat5:0}, 'HQU':{cat1:14,cat2:1,cat3:0,cat4:0,cat5:0}, 'ABU':{cat1:3,cat2:2,cat3:0,cat4:0,cat5:0}, 'FBU':{cat1:3,cat2:0,cat3:0,cat4:0,cat5:0}, 'GUS':{cat1:6,cat2:1,cat3:0,cat4:0,cat5:0}, 'GEU':{cat1:5,cat2:0,cat3:1,cat4:0,cat5:0}, 'GF_HQU':{cat1:1,cat2:0,cat3:0,cat4:0,cat5:0}, 'PBU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 46, cats: {cat1:39,cat2:6,cat3:1,cat4:0,cat5:0}
+  },
+  '3月第二周': {
+    bus: { 'LBU':{cat1:8,cat2:3,cat3:1,cat4:0,cat5:0}, 'HQU':{cat1:14,cat2:1,cat3:0,cat4:0,cat5:0}, 'ABU':{cat1:10,cat2:2,cat3:2,cat4:0,cat5:0}, 'FBU':{cat1:7,cat2:0,cat3:0,cat4:0,cat5:0}, 'GUS':{cat1:12,cat2:2,cat3:1,cat4:0,cat5:0}, 'GEU':{cat1:9,cat2:1,cat3:1,cat4:0,cat5:0}, 'GF_HQU':{cat1:3,cat2:1,cat3:0,cat4:0,cat5:0}, 'PBU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 78, cats: {cat1:63,cat2:10,cat3:5,cat4:0,cat5:0}
+  },
+  '3月第三周': {
+    bus: { 'LBU':{cat1:5,cat2:1,cat3:0,cat4:0,cat5:0}, 'HQU':{cat1:8,cat2:1,cat3:0,cat4:0,cat5:0}, 'ABU':{cat1:11,cat2:5,cat3:4,cat4:0,cat5:0}, 'FBU':{cat1:6,cat2:0,cat3:0,cat4:0,cat5:0}, 'GUS':{cat1:4,cat2:1,cat3:0,cat4:0,cat5:0}, 'GEU':{cat1:4,cat2:0,cat3:0,cat4:0,cat5:0}, 'GF_HQU':{cat1:2,cat2:0,cat3:0,cat4:0,cat5:0}, 'PBU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 52, cats: {cat1:40,cat2:8,cat3:4,cat4:0,cat5:0}
+  },
+  '3月第四周': {
+    bus: { 'LBU':{cat1:15,cat2:1,cat3:1,cat4:0,cat5:0}, 'HQU':{cat1:14,cat2:2,cat3:0,cat4:0,cat5:0}, 'ABU':{cat1:9,cat2:2,cat3:1,cat4:0,cat5:0}, 'FBU':{cat1:7,cat2:0,cat3:0,cat4:0,cat5:0}, 'GUS':{cat1:7,cat2:0,cat3:1,cat4:0,cat5:0}, 'GEU':{cat1:5,cat2:0,cat3:0,cat4:0,cat5:0}, 'GF_HQU':{cat1:1,cat2:0,cat3:0,cat4:0,cat5:0}, 'PBU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 66, cats: {cat1:58,cat2:5,cat3:3,cat4:0,cat5:0}
+  },
+  '4月汇报': {
+    bus: { 'LBU':{cat1:46,cat2:5,cat3:3,cat4:0,cat5:0}, 'HQU':{cat1:28,cat2:3,cat3:1,cat4:0,cat5:0}, 'ABU':{cat1:29,cat2:1,cat3:0,cat4:0,cat5:0}, 'FBU':{cat1:14,cat2:0,cat3:1,cat4:0,cat5:0}, 'GUS':{cat1:23,cat2:2,cat3:0,cat4:0,cat5:0}, 'GEU':{cat1:13,cat2:2,cat3:0,cat4:0,cat5:0}, 'GF_HQU':{cat1:14,cat2:0,cat3:0,cat4:0,cat5:0}, 'PBU':{cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 185, cats: {cat1:167,cat2:13,cat3:5,cat4:0,cat5:0}
+  },
+  '6月汇报': {
+    bus: { 'LBU':{cat1:49,cat2:7,cat3:2,cat4:0,cat5:0}, 'HQU':{cat1:49,cat2:3,cat3:4,cat4:1,cat5:0}, 'ABU':{cat1:32,cat2:5,cat3:4,cat4:0,cat5:1}, 'FBU':{cat1:32,cat2:7,cat3:3,cat4:3,cat5:0}, 'GUS':{cat1:30,cat2:5,cat3:2,cat4:0,cat5:0}, 'GEU':{cat1:19,cat2:0,cat3:0,cat4:0,cat5:3}, 'GF_HQU':{cat1:13,cat2:0,cat3:1,cat4:0,cat5:0}, 'PBU':{cat1:13,cat2:0,cat3:0,cat4:0,cat5:0} },
+    total: 288, cats: {cat1:237,cat2:27,cat3:16,cat4:4,cat5:4}
+  }
 };
 
-const BU_TOTALS_JUNE = {
-  'LBU':    { cat1:49, cat2:7,  cat3:2,  cat4:0, cat5:0 },
-  'HQU':    { cat1:49, cat2:3,  cat3:4,  cat4:1,  cat5:0 },
-  'ABU':    { cat1:32, cat2:5,  cat3:4,  cat4:0,  cat5:1 },
-  'FBU':    { cat1:32, cat2:7,  cat3:3,  cat4:3,  cat5:0 },
-  'GUS':    { cat1:30, cat2:5,  cat3:2,  cat4:0,  cat5:0 },
-  'GEU':    { cat1:19, cat2:0,  cat3:0,  cat4:0,  cat5:3 },
-  'GF_HQU': { cat1:13, cat2:0,  cat3:1,  cat4:0,  cat5:0 },
-  'PBU':    { cat1:13, cat2:0,  cat3:0,  cat4:0,  cat5:0 }
-};
-const CAT_TOTALS_JUNE = { cat1:237, cat2:27, cat3:16, cat4:4, cat5:4 };
-const GRAND_TOTAL_JUNE = 288;
-const JUNE_BUS = ['LBU','HQU','ABU','FBU','GUS','GEU','GF_HQU','PBU'];
+const ALL_BUS = ['LBU','HQU','ABU','FBU','GUS','GEU','GF_HQU','PBU'];
 
-const BU_PERIOD_TOTALS = {
-  'LBU':    [3, 9, 12, 6, 17, 54, 58],
-  'HQU':    [4, 15, 15, 9, 16, 32, 57],
-  'ABU':    [6, 5, 14, 20, 12, 30, 42],
-  'FBU':    [2, 3, 7, 6, 7, 15, 45],
-  'GUS':    [3, 7, 15, 5, 8, 25, 37],
-  'GEU':    [2, 6, 11, 4, 5, 15, 22],
-  'GF_HQU': [0, 1, 4, 2, 1, 14, 14],
-  'PBU':    [0, 0, 0, 0, 0, 0, 13]
+// Month aggregation
+const MONTH_DATA = {
+  '2月': PERIOD_DATA['2.10-2.27'],
+  '3月': mergePeriods(['3月第一周','3月第二周','3月第三周','3月第四周']),
+  '4月': PERIOD_DATA['4月汇报'],
+  '5月-6月初': mergePeriods(['6月汇报']),
+  '累计': mergePeriods(Object.keys(PERIOD_DATA))
 };
-const BU_TREND_ORDER = ['LBU','HQU','ABU','FBU','GUS','GEU','GF_HQU','PBU'];
+
+function emptyBus() {
+  const b = {};
+  ALL_BUS.forEach(bu => b[bu] = {cat1:0,cat2:0,cat3:0,cat4:0,cat5:0});
+  return b;
+}
+function mergePeriods(periodKeys) {
+  const result = { bus: emptyBus(), total: 0, cats: {cat1:0,cat2:0,cat3:0,cat4:0,cat5:0} };
+  periodKeys.forEach(pk => {
+    const p = PERIOD_DATA[pk];
+    if (!p) return;
+    result.total += p.total;
+    ALL_BUS.forEach(bu => {
+      ['cat1','cat2','cat3','cat4','cat5'].forEach(c => {
+        result.bus[bu][c] += p.bus[bu][c];
+      });
+    });
+    ['cat1','cat2','cat3','cat4','cat5'].forEach(c => result.cats[c] += p.cats[c]);
+  });
+  return result;
+}
+
+// ========== Month Switcher Logic ==========
+function renderDashboard(monthKey) {
+  const d = MONTH_DATA[monthKey];
+  const labelMap = {'2月':'2月汇报','3月':'3月汇报','4月':'4月汇报','5月-6月初':'5月-6月初汇报','累计':'全量累计'};
+  document.getElementById('kpiBigLabel').textContent = labelMap[monthKey] + ' · 薪资流水总览';
+  document.getElementById('kpiBigNum').innerHTML = d.total + '<span style="font-size:16px; margin-left:4px;">笔</span>';
+
+  const cat1Pct = d.total > 0 ? (d.cats.cat1/d.total*100).toFixed(1) : '0.0';
+  const cat234Pct = d.total > 0 ? ((d.cats.cat2+d.cats.cat3+d.cats.cat4)/d.total*100).toFixed(1) : '0.0';
+  const cat5Pct = d.total > 0 ? (d.cats.cat5/d.total*100).toFixed(1) : '0.0';
+  document.getElementById('kpiBigTags').innerHTML =
+    '<span class="kpi-big-tag">一类 ' + cat1Pct + '%</span>' +
+    '<span class="kpi-big-tag">二类+三类+四类 ' + cat234Pct + '%</span>' +
+    '<span class="kpi-big-tag">五类 ' + cat5Pct + '%</span>';
+
+  document.getElementById('kmCat1').textContent = d.cats.cat1;
+  document.getElementById('kmCat2').textContent = d.cats.cat2;
+  document.getElementById('kmCat3').textContent = d.cats.cat3;
+  document.getElementById('kmCat4').textContent = d.cats.cat4;
+
+  document.getElementById('tableTitle').textContent = labelMap[monthKey] + ' · 数据明细';
+  renderTable(d.bus, d.total);
+
+  // Update dynamic chart titles
+  document.getElementById('stackedTitle').textContent = labelMap[monthKey] + ' · 各BU分类堆叠';
+  document.getElementById('pieTitle').textContent = labelMap[monthKey] + ' · 分类占比';
+
+  // Update dynamic charts
+  renderStackedChart(monthKey);
+  renderPieChart(monthKey);
+}
+
+function renderTable(busData, grandTotal) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  ALL_BUS.forEach(bu => {
+    const d = busData[bu];
+    const total = d.cat1 + d.cat2 + d.cat3 + d.cat4 + d.cat5;
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td style="text-align:left;color:#475569;font-weight:600;">' + bu + '</td><td class="num">' + d.cat1 + '</td><td>' + d.cat2 + '</td><td>' + d.cat3 + '</td><td>' + d.cat4 + '</td><td>' + d.cat5 + '</td><td><strong>' + total + '</strong></td>';
+    tbody.appendChild(tr);
+  });
+  const tr = document.createElement('tr');
+  tr.className = 'total-row';
+  const sums = {cat1:0,cat2:0,cat3:0,cat4:0,cat5:0};
+  ALL_BUS.forEach(bu => { Object.keys(sums).forEach(k => sums[k] += busData[bu][k]); });
+  const total = sums.cat1 + sums.cat2 + sums.cat3 + sums.cat4 + sums.cat5;
+  tr.innerHTML = '<td style="text-align:left;"><strong>合计</strong></td><td class="num">' + sums.cat1 + '</td><td>' + sums.cat2 + '</td><td>' + sums.cat3 + '</td><td>' + sums.cat4 + '</td><td>' + sums.cat5 + '</td><td><strong>' + total + '</strong></td>';
+  tbody.appendChild(tr);
+}
+
+// Bind click events
+document.querySelectorAll('.month-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    renderDashboard(this.dataset.month);
+  });
+});
 
 // ========== Chart.js Global ==========
 Chart.defaults.color = '#64748b';
@@ -329,7 +452,17 @@ Chart.defaults.font.size = 11;
 Chart.defaults.plugins.legend.labels.usePointStyle = true;
 Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
 
-// ========== 1. Trend Line Chart ==========
+// ========== Trend Line Chart (ALL periods) ==========
+const PERIODS = ['2月','3月','4月汇报','6月汇报'];
+const PERIOD_TOTALS = [20, 242, 185, 288];
+const TREND_SERIES = {
+  '一类': [14, 171, 154, 280],
+  '二类': [3, 29, 16, 24],
+  '三类': [2, 19, 9, 6],
+  '四类': [0, 0, 1, 3],
+  '五类': [0, 0, 0, 4]
+};
+
 (function(){
   const ctx = document.getElementById('trendChart').getContext('2d');
   const colors = ['#1565c0','#6366f1','#10b981','#f97316','#f472b6'];
@@ -356,7 +489,19 @@ Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
   });
 })();
 
-// ========== 2. BU Trend Line Chart ==========
+// ========== BU Trend Line Chart (ALL periods) ==========
+const BU_PERIOD_TOTALS = {
+  'LBU':    [3, 44, 54, 58],
+  'HQU':    [4, 55, 32, 57],
+  'ABU':    [6, 51, 30, 42],
+  'FBU':    [2, 23, 15, 45],
+  'GUS':    [3, 35, 25, 37],
+  'GEU':    [2, 26, 15, 22],
+  'GF_HQU': [0, 8, 14, 14],
+  'PBU':    [0, 0, 0, 13]
+};
+const BU_TREND_ORDER = ['LBU','HQU','ABU','FBU','GUS','GEU','GF_HQU','PBU'];
+
 (function(){
   const ctx = document.getElementById('buTrendChart').getContext('2d');
   const buColors = ['#1565c0','#6366f1','#10b981','#f97316','#f472b6','#06b6d4','#8b5cf6','#eab308'];
@@ -387,32 +532,51 @@ Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
   });
 })();
 
-// ========== 3. Category Pie (June only) ==========
-(function(){
-  const ctx = document.getElementById('pieChart').getContext('2d');
-  new Chart(ctx, {
-    type:'doughnut',
-    data:{
-      labels: ['一类','二类','三类','四类','五类'],
-      datasets:[{
-        data: [CAT_TOTALS_JUNE.cat1, CAT_TOTALS_JUNE.cat2, CAT_TOTALS_JUNE.cat3, CAT_TOTALS_JUNE.cat4, CAT_TOTALS_JUNE.cat5],
-        backgroundColor: ['#1565c0','#6366f1','#10b981','#f97316','#f472b6'],
-        borderColor: '#fff', borderWidth:2, hoverOffset:6
-      }]
-    },
-    options:{
-      responsive:true, maintainAspectRatio:false, cutout:'55%',
-      plugins:{
-        legend:{ position:'bottom', labels:{padding:8, font:{size:10}, boxWidth:8} },
-        tooltip:{ callbacks:{ label:ctx=>`${ctx.label}：${ctx.raw}笔（${(ctx.raw/GRAND_TOTAL_JUNE*100).toFixed(1)}%）` } }
-      }
-    }
-  });
-})();
+// ========== Category Pie (dynamic by month) ==========
+let pieChartInstance = null;
 
-// ========== 4. Stacked Bar (June only) ==========
-(function(){
-  const ctx = document.getElementById('stackedChart').getContext('2d');
+function renderPieChart(monthKey) {
+  const d = MONTH_DATA[monthKey];
+  const catColors = ['#1565c0','#6366f1','#10b981','#f97316','#f472b6'];
+  const catLabels = ['一类','二类','三类','四类','五类'];
+  const catValues = [d.cats.cat1, d.cats.cat2, d.cats.cat3, d.cats.cat4, d.cats.cat5];
+  const grandTotal = d.total;
+
+  if (pieChartInstance) {
+    pieChartInstance.data.datasets[0].data = catValues;
+    pieChartInstance.options.plugins.tooltip.callbacks.label = function(ctx) {
+      return ctx.label + '：' + ctx.raw + '笔（' + (grandTotal > 0 ? (ctx.raw/grandTotal*100).toFixed(1) : '0.0') + '%）';
+    };
+    pieChartInstance.update();
+  } else {
+    const ctx = document.getElementById('pieChart').getContext('2d');
+    pieChartInstance = new Chart(ctx, {
+      type:'doughnut',
+      data:{
+        labels: catLabels,
+        datasets:[{
+          data: catValues,
+          backgroundColor: catColors,
+          borderColor: '#fff', borderWidth:2, hoverOffset:6
+        }]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false, cutout:'55%',
+        plugins:{
+          legend:{ position:'bottom', labels:{padding:8, font:{size:10}, boxWidth:8} },
+          tooltip:{ callbacks:{ label:ctx=>ctx.label + '：' + ctx.raw + '笔（' + (grandTotal > 0 ? (ctx.raw/grandTotal*100).toFixed(1) : '0.0') + '%）' } }
+        }
+      }
+    });
+  }
+}
+
+// ========== Stacked Bar (dynamic by month) ==========
+let stackedChartInstance = null;
+
+function renderStackedChart(monthKey) {
+  const d = MONTH_DATA[monthKey];
+  const bus = ALL_BUS;
   const catDefs = [
     { label:'一类', key:'cat1', bg:'#1565c0' },
     { label:'二类', key:'cat2', bg:'#6366f1' },
@@ -420,45 +584,38 @@ Chart.defaults.plugins.legend.labels.pointStyleWidth = 8;
     { label:'四类', key:'cat4', bg:'#f97316' },
     { label:'五类', key:'cat5', bg:'#f472b6' }
   ];
-  new Chart(ctx, {
-    type:'bar',
-    data:{
-      labels: JUNE_BUS,
-      datasets: catDefs.map(c => ({
-        label: c.label,
-        data: JUNE_BUS.map(bu => BU_TOTALS_JUNE[bu]? BU_TOTALS_JUNE[bu][c.key] : 0),
-        backgroundColor: c.bg, borderRadius:3, barPercentage:0.65
-      }))
-    },
-    options:{
-      responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{ position:'top', labels:{padding:6, font:{size:10}, boxWidth:8} } },
-      scales:{
-        x:{stacked:true, ticks:{color:'#64748b', font:{size:10}}, grid:{display:false}},
-        y:{stacked:true, beginAtZero:true, ticks:{color:'#64748b', font:{size:10}}, grid:{color:'#f1f5f9'}}
-      }
-    }
-  });
-})();
 
-// ========== 5. Data Table (June only) ==========
-(function(){
-  const tbody = document.getElementById('tableBody');
-  JUNE_BUS.forEach(bu => {
-    const d = BU_TOTALS_JUNE[bu];
-    const total = d.cat1 + d.cat2 + d.cat3 + d.cat4 + d.cat5;
-    const tr = document.createElement('tr');
-    tr.innerHTML = `<td style="text-align:left;color:#475569;font-weight:600;">${bu}</td><td class="num">${d.cat1}</td><td>${d.cat2}</td><td>${d.cat3}</td><td>${d.cat4}</td><td>${d.cat5}</td><td><strong>${total}</strong></td>`;
-    tbody.appendChild(tr);
-  });
-  const tr = document.createElement('tr');
-  tr.className = 'total-row';
-  const sums = {cat1:0,cat2:0,cat3:0,cat4:0,cat5:0};
-  JUNE_BUS.forEach(bu => { Object.keys(sums).forEach(k => sums[k] += BU_TOTALS_JUNE[bu][k]); });
-  const total = sums.cat1 + sums.cat2 + sums.cat3 + sums.cat4 + sums.cat5;
-  tr.innerHTML = `<td style="text-align:left;"><strong>合计</strong></td><td class="num">${sums.cat1}</td><td>${sums.cat2}</td><td>${sums.cat3}</td><td>${sums.cat4}</td><td>${sums.cat5}</td><td><strong>${total}</strong></td>`;
-  tbody.appendChild(tr);
-})();
+  if (stackedChartInstance) {
+    catDefs.forEach((c, i) => {
+      stackedChartInstance.data.datasets[i].data = bus.map(bu => d.bus[bu] ? d.bus[bu][c.key] : 0);
+    });
+    stackedChartInstance.update();
+  } else {
+    const ctx = document.getElementById('stackedChart').getContext('2d');
+    stackedChartInstance = new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels: bus,
+        datasets: catDefs.map(c => ({
+          label: c.label,
+          data: bus.map(bu => d.bus[bu] ? d.bus[bu][c.key] : 0),
+          backgroundColor: c.bg, borderRadius:3, barPercentage:0.65
+        }))
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        plugins:{ legend:{ position:'top', labels:{padding:6, font:{size:10}, boxWidth:8} } },
+        scales:{
+          x:{stacked:true, ticks:{color:'#64748b', font:{size:10}}, grid:{display:false}},
+          y:{stacked:true, beginAtZero:true, ticks:{color:'#64748b', font:{size:10}}, grid:{color:'#f1f5f9'}}
+        }
+      }
+    });
+  }
+}
+
+// Initial render for default active month (5月-6月初)
+renderDashboard('5月-6月初');
 </script>
 </body>
 </html>
